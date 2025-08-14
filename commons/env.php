@@ -3,8 +3,8 @@
 // Biến môi trường, dùng chung toàn hệ thống
 // Khai báo dưới dạng HẰNG SỐ để không phải dùng $GLOBALS
 
-define('BASE_URL'   , 'http://localhost/Yody/');
-define('BASE_URL_ADMIN'   , 'http://localhost/Yody/admin/');
+define('BASE_URL'   , 'http://localhost/NHOM3-PMA1011-SD20102/');
+define('BASE_URL_ADMIN'   , 'http://localhost/NHOM3-PMA1011-SD20102/admin/');
 
 define('DB_HOST'    , 'localhost');
 define('DB_PORT'    , 3306);
