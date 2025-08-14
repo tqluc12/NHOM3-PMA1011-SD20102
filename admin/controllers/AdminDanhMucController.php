@@ -94,10 +94,6 @@ class AdminDanhMucController
     
     public function xoaDanhMuc()
     {
-        // Debug: In ra để kiểm tra
-        error_reporting(E_ALL);
-        ini_set('display_errors', 1);
-        
         try {
             $id = $_GET['id_danh_muc'];
             

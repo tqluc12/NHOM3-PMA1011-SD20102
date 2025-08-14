@@ -21,9 +21,8 @@ $act = $_GET['act'] ?? '/';
 
 match ($act) {
     // Trang chủ
-    '/'=> (new HomeController())->home(),
-     'search' => (new HomeController())->search(),
-
+    '/' => (new HomeController())->home(),
+    'search' => (new HomeController())->search(),
 
     // Giỏ hàng
     'them-gio-hang' => (new HomeController())->addGioHang(),
@@ -37,27 +36,20 @@ match ($act) {
     'chi-tiet-mua-hang' => (new HomeController())->chiTietMuaHang(),
     'huy-don-hang' => (new HomeController())->huyDonHang(),
     
-    // Thanh toán
-    'thanh-toan' => (new HomeController())->thanhToan(),
-    'xu-ly-thanh-toan' => (new HomeController())->postThanhToan(),
-    'lich-su-mua-hang' => (new HomeController())->lichSuMuaHang(),
-    'chi-tiet-mua-hang' => (new HomeController())->chiTietMuaHang(),
-    'huy-don-hang' => (new HomeController())->huyDonHang(),
-    
-    //đăng kí đăng nhập client
-    'login' => (new HomeController())->formlogin(),
+    // Đăng ký đăng nhập client
+    'login' => (new HomeController())->formLogin(),
     'check-login' => (new HomeController())->postLogin(),
     'register' => (new HomeController())->formRegister(),
     'check-register' => (new HomeController())->postRegister(),
-    'logout-clinet' => (new HomeController())->Logout(),
+    'logout-client' => (new HomeController())->Logout(),
     
-    // thông tin chi tiết khách hàng
+    // Thông tin chi tiết khách hàng
     'chi-tiet-khach-hang' => (new HomeController())->chiTietKhachHang(),
     'sua-khach-hang' => (new HomeController())->suaKhachHang(),
     
-    // chi tiết sản phẩm
+    // Chi tiết sản phẩm
     'chi-tiet-san-pham' => (new HomeController())->chiTietSanPham(),
     'list-san-pham' => (new HomeController())->dssanpham(),
-    // 'chi-tiet-san-pham' => (new HomeController())->chiTietSanPham($_GET['id'] ?? 0),
-
+    
+    default => (new HomeController())->home(),
 };

@@ -73,8 +73,6 @@ class AdminTaiKhoanController
 
             $ho_ten = $_POST['ho_ten'];
             $email = $_POST['email'];
-            var_dump($ho_ten);
-            var_dump($email);
 
             $errors = [];
 
@@ -87,14 +85,14 @@ class AdminTaiKhoanController
 
             $_SESSION['error'] = $errors;
 
-            //Nếu ko có lỗi thì tiến hành thêm tài khoảnkhoản
+            // Nếu không có lỗi thì tiến hành thêm tài khoản
             if (empty($errors)) {
                
-                //đặt password mặc định - 123@123ab
+                // Đặt password mặc định - 123@123ab
                 $password = password_hash('123@123ab', PASSWORD_BCRYPT);
                 // var_dump($password);die;
 
-                //Khai báo chứcvuj
+                // Khai báo chức vụ
                 $chuc_vu_id = 1;
 
                 $this->modelTaiKhoan->insertTaiKhoan($ho_ten, $email, $password, $chuc_vu_id);
@@ -140,7 +138,7 @@ class AdminTaiKhoanController
                 $errors['email'] = 'Email người dùng không được để trống';
             }
             if (empty($trang_thai)) {
-                $errors['trang_thai'] = 'Vui lòng chọn trạng tháithái';
+                $errors['trang_thai'] = 'Vui lòng chọn trạng thái';
             }
 
             $_SESSION['errors'] = $errors;
@@ -161,7 +159,7 @@ class AdminTaiKhoanController
         $tai_khoan_id = $_GET['id_quan_tri'] ?? $_GET['id_khach_hang'] ?? null;
         $tai_khoan = $this->modelTaiKhoan->getDetailTaiKhoan($tai_khoan_id);
 
-        //đặt password mặc định - 123abc
+        // Đặt password mặc định - 123abc
         $password = password_hash('123abc', PASSWORD_BCRYPT);
 
         $status = $this->modelTaiKhoan->resetPassword($tai_khoan_id, $password);
@@ -173,7 +171,9 @@ class AdminTaiKhoanController
             header('Location: ' . BASE_URL_ADMIN . '?act=list-tai-khoan-khach-hang');
                 exit();
         } else {
-            var_dump('Lỗi khi reset tài khoản');die;
+            $_SESSION['error'] = 'Lỗi khi reset tài khoản';
+            header('Location: ' . BASE_URL_ADMIN . '?act=list-tai-khoan-quan-tri');
+            exit();
         }
     }
 
@@ -226,7 +226,7 @@ class AdminTaiKhoanController
             }
 
             if (empty($trang_thai)) {
-                $errors['trang_thai'] = 'Vui lòng chọn trạng tháithái';
+                $errors['trang_thai'] = 'Vui lòng chọn trạng thái';
             }
 
             $_SESSION['errors'] = $errors;

@@ -1,304 +1,246 @@
-<?php require_once 'layout/header.php'; ?>
+<?php
+/**
+ * Model quản lý giỏ hàng
+ * Chứa các phương thức thao tác với bảng gio_hangs và chi_tiet_gio_hangs
+ */
+class GioHang
+{
+    public $conn;
 
-<style>
-    .cart-main-wrapper {
-        padding: 40px 0;
-    }
-    
-    .cart-main-wrapper h1 {
-        color: #333;
-        font-weight: 600;
-        text-align: center;
-        margin-bottom: 40px;
-    }
-
-    .section-bg-color {
-        background: #fff;
-        border-radius: 10px;
-        box-shadow: 0 0 20px rgba(0,0,0,0.05);
-        padding: 30px;
+    public function __construct()
+    {
+        $this->conn = connectDB();
     }
 
-    .cart-table {
-        margin-bottom: 30px;
+    /**
+     * Lấy thông tin giỏ hàng của người dùng theo ID tài khoản
+     * Logic: Truy vấn bảng gio_hangs để tìm giỏ hàng thuộc về tài khoản
+     */
+    public function getGioHangFromUser($id) 
+    {
+        try {
+            $sql = 'SELECT * FROM gio_hangs WHERE tai_khoan_id = :tai_khoan_id';
+
+            $stmt = $this->conn->prepare($sql);
+
+            $stmt->execute([':tai_khoan_id' => $id]);
+            
+            return $stmt->fetch();
+        } catch (Exception $e) {
+            echo "Lỗi" . $e->getMessage();
+        }
     }
 
-    .cart-table thead th {
-        background: #D4AF37;
-        color: white;
-        font-weight: 600;
-        text-transform: uppercase;
-        font-size: 14px;
-        padding: 15px;
-        border: none;
-        text-align: center;
-        letter-spacing: 0.5px;
+    /**
+     * Lấy chi tiết sản phẩm trong giỏ hàng theo ID giỏ hàng
+     * Logic: JOIN bảng chi_tiet_gio_hangs với san_phams để lấy thông tin đầy đủ sản phẩm
+     */
+    public function getDeltailGioHang($id) 
+    {
+        try {
+            $sql = 'SELECT chi_tiet_gio_hangs.*, san_phams.ten_san_pham, san_phams.hinh_anh, san_phams.gia_san_pham, san_phams.gia_khuyen_mai
+                    FROM chi_tiet_gio_hangs
+                    INNER JOIN san_phams ON chi_tiet_gio_hangs.san_pham_id = san_phams.id
+                    WHERE chi_tiet_gio_hangs.gio_hang_id = :gio_hang_id';
+
+            $stmt = $this->conn->prepare($sql);
+
+            $stmt->execute([
+                ':gio_hang_id' => $id
+            ]);
+            
+            return $stmt->fetchAll();
+        } catch (Exception $e) {
+            echo "Lỗi" . $e->getMessage();
+        }
     }
 
-    .cart-table tbody td {
-        padding: 20px 15px;
-        vertical-align: middle;
-        border-color: #eee;
+    /**
+     * Tạo giỏ hàng mới cho người dùng
+     * Logic: Thêm bản ghi mới vào bảng gio_hangs và trả về ID của giỏ hàng vừa tạo
+     */
+    public function addGioHang($id)
+    {
+        try {
+            $sql = 'INSERT INTO gio_hangs (tai_khoan_id) VALUES (:id)';
+
+            $stmt = $this->conn->prepare($sql);
+
+            $stmt->execute([':id' => $id]);
+            
+            return $this->conn->lastInsertId();
+        } catch (Exception $e) {
+            echo "Lỗi" . $e->getMessage();
+        }
     }
 
-    .pro-thumbnail img {
-        max-width: 100px;
-        border-radius: 5px;
+    /**
+     * Cập nhật số lượng sản phẩm trong giỏ hàng
+     * Logic: Cập nhật số lượng sản phẩm theo gio_hang_id và san_pham_id
+     */
+    public function updateSoLuong($gio_hang_id, $san_pham_id, $so_luong) 
+    {
+        try {
+            $sql = 'UPDATE chi_tiet_gio_hangs 
+                    SET so_luong = :so_luong
+                    WHERE gio_hang_id = :gio_hang_id 
+                    AND san_pham_id = :san_pham_id';
+
+            $stmt = $this->conn->prepare($sql);
+
+            $result = $stmt->execute([
+                ':gio_hang_id' => $gio_hang_id,
+                ':san_pham_id' => $san_pham_id,
+                ':so_luong' => $so_luong
+            ]);
+            
+            if (!$result) {
+                throw new Exception("Không thể cập nhật số lượng sản phẩm");
+            }
+            
+            return true;
+        } catch (Exception $e) {
+            error_log("Lỗi cập nhật số lượng sản phẩm: " . $e->getMessage());
+            return false;
+        }
     }
 
-    .pro-title a {
-        color: #333;
-        font-weight: 500;
-        text-decoration: none;
-        transition: color 0.3s;
+    /**
+     * Thêm sản phẩm vào giỏ hàng
+     * Logic: Thêm bản ghi mới vào bảng chi_tiet_gio_hangs với thông tin sản phẩm và số lượng
+     */
+    public function addDetailGioHang($gio_hang_id, $san_pham_id, $so_luong)
+    {
+        try {
+            $sql = 'INSERT INTO chi_tiet_gio_hangs (gio_hang_id, san_pham_id, so_luong) 
+                    VALUES (:gio_hang_id, :san_pham_id, :so_luong)';
+
+            $stmt = $this->conn->prepare($sql);
+
+            $result = $stmt->execute([
+                ':gio_hang_id' => $gio_hang_id,
+                ':san_pham_id' => $san_pham_id,
+                ':so_luong' => $so_luong
+            ]);
+            
+            if (!$result) {
+                throw new Exception("Không thể thêm sản phẩm vào giỏ hàng");
+            }
+            
+            return true;
+        } catch (Exception $e) {
+            error_log("Lỗi thêm sản phẩm vào giỏ hàng: " . $e->getMessage());
+            return false;
+        }
     }
 
-    .pro-title a:hover {
-        color: #D4AF37;
+    /**
+     * Xóa tất cả sản phẩm trong giỏ hàng
+     * Logic: Xóa tất cả bản ghi trong chi_tiet_gio_hangs theo gio_hang_id
+     */
+    public function deleteDetailGioHang($gio_hang_id)
+    {
+        try {
+            $sql = 'DELETE FROM chi_tiet_gio_hangs WHERE gio_hang_id = :gio_hang_id';
+
+            $stmt = $this->conn->prepare($sql);
+
+            $stmt->execute([
+                ':gio_hang_id' => $gio_hang_id
+            ]);
+            
+            return true;
+        } catch (Exception $e) {
+            echo "Lỗi" . $e->getMessage();
+        }
     }
 
-    .pro-price span {
-        color: #D4AF37;
-        font-weight: 600;
-        font-size: 16px;
+    /**
+     * Xóa giỏ hàng của người dùng
+     * Logic: Xóa bản ghi trong bảng gio_hangs theo tai_khoan_id
+     */
+    public function deleteGioHang($tai_khoan_id)
+    {
+        try {
+            $sql = "DELETE FROM gio_hangs WHERE tai_khoan_id = :tai_khoan_id";
+            $stmt = $this->conn->prepare($sql);
+            $stmt->execute([
+                ':tai_khoan_id' => $tai_khoan_id
+            ]);
+            return true;
+        } catch (Exception $e) {
+            echo "CÓ LỖI:" . $e->getMessage();
+        }
     }
 
-    .pro-quantity span {
-        font-weight: 500;
-        color: #666;
+    /**
+     * Lấy thông tin sản phẩm trong giỏ hàng theo ID chi tiết
+     * Logic: Truy vấn bảng chi_tiet_gio_hangs để lấy thông tin sản phẩm cụ thể
+     */
+    public function getProductGioHang($id)
+    {
+        try {
+            $sql = "SELECT * FROM chi_tiet_gio_hangs WHERE id = :id";
+            
+            $stmt = $this->conn->prepare($sql);
+            
+            $stmt->execute([
+                ':id' => $id
+            ]);
+
+            return $stmt->fetch();
+        } catch (Exception $e) {
+            echo "CÓ LỖI:" . $e->getMessage();
+        }
     }
 
-    .pro-subtotal span {
-        color: #D4AF37;
-        font-weight: 600;
-        font-size: 16px;
+    /**
+     * Xóa sản phẩm khỏi giỏ hàng theo ID chi tiết
+     * Logic: Xóa bản ghi trong chi_tiet_gio_hangs theo ID
+     */
+    public function deleteProductGioHang($id)
+    {
+        try {
+            $sql = "DELETE FROM chi_tiet_gio_hangs WHERE id = :id";
+            
+            $stmt = $this->conn->prepare($sql);
+
+            $stmt->execute([
+                ':id' => $id
+            ]);
+            return true;
+        } catch (Exception $e) {
+            echo "CÓ LỖI:" . $e->getMessage();
+        }
     }
 
-    .pro-remove a {
-        color: #dc3545;
-        font-size: 18px;
-        transition: color 0.3s;
+    /**
+     * Lấy chi tiết sản phẩm trong giỏ hàng theo tài khoản và sản phẩm
+     * Logic: JOIN 3 bảng để lấy thông tin đầy đủ sản phẩm trong giỏ hàng của người dùng cụ thể
+     */
+    public function getChiTietGioHangByProductId($tai_khoan_id, $san_pham_id)
+    {
+        try {
+            $sql = 'SELECT ctg.id, ctg.gio_hang_id, ctg.san_pham_id, ctg.so_luong, sp.ten_san_pham, sp.hinh_anh, sp.gia_san_pham, sp.gia_khuyen_mai
+                    FROM chi_tiet_gio_hangs ctg
+                    INNER JOIN gio_hangs gh ON ctg.gio_hang_id = gh.id
+                    INNER JOIN san_phams sp ON ctg.san_pham_id = sp.id
+                    WHERE gh.tai_khoan_id = :tai_khoan_id AND ctg.san_pham_id = :san_pham_id';
+            
+            $stmt = $this->conn->prepare($sql);
+
+            $stmt->execute([
+                ':tai_khoan_id' => $tai_khoan_id,
+                ':san_pham_id' => $san_pham_id
+            ]);
+            
+            $result = $stmt->fetch();
+
+            return $result;
+        } catch (Exception $e) {
+            echo "Lỗi khi lấy chi tiết giỏ hàng theo sản phẩm ID: " . $e->getMessage();
+            return false;
+        }
     }
-
-    .pro-remove a:hover {
-        color: #c82333;
-    }
-
-    .cart-calculator-wrapper {
-        background: #f8f9fa;
-        padding: 25px;
-        border-radius: 10px;
-    }
-
-    .cart-calculator-wrapper h6 {
-        font-size: 18px;
-        font-weight: 600;
-        margin-bottom: 20px;
-        color: #333;
-    }
-
-    .cart-calculator-wrapper .table {
-        margin-bottom: 25px;
-    }
-
-    .cart-calculator-wrapper .total {
-        font-size: 16px;
-        font-weight: 600;
-    }
-
-    .cart-calculator-wrapper .total-amount {
-        color: #D4AF37;
-        font-size: 18px;
-    }
-
-    .btn-sqr {
-        padding: 12px 25px;
-        font-weight: 500;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        transition: all 0.3s;
-        border: 2px solid #D4AF37;
-        border-radius: 5px;
-        background: transparent;
-        color: #D4AF37;
-    }
-
-    .btn-sqr:hover {
-        transform: translateY(-2px);
-        background: #D4AF37;
-        color: white;
-        box-shadow: 0 5px 15px rgba(212,175,55,0.2);
-    }
-
-    .btn-sqr[href="<?= BASE_URL . '?act=thanh-toan' ?>"] {
-        background: #28a745;
-        color: white;
-        border: 2px solid #28a745;
-        font-weight: 600;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .btn-sqr[href="<?= BASE_URL . '?act=thanh-toan' ?>"]:hover {
-        background: #218838;
-        border-color: #218838;
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
-    }
-
-    .btn-sqr[href="<?= BASE_URL . '?act=thanh-toan' ?>"]::after {
-        content: '';
-        position: absolute;
-        top: -50%;
-        left: -50%;
-        width: 200%;
-        height: 200%;
-        background: linear-gradient(
-            to right,
-            rgba(255,255,255,0) 0%,
-            rgba(255,255,255,0.3) 50%,
-            rgba(255,255,255,0) 100%
-        );
-        transform: rotate(45deg);
-        transition: all 0.3s;
-    }
-
-    .btn-sqr[href="<?= BASE_URL . '?act=thanh-toan' ?>"]:hover::after {
-        left: 100%;
-    }
-
-</style>
-
-<?php require_once 'layout/menu.php'; ?>
-
-<main>
-        <div class="breadcrumb-area">
-        <div class="container">
-            <div class="row">
-                <div class="col-12">
-                    <div class="breadcrumb-wrap">
-                        <nav aria-label="breadcrumb">
-                            <ul class="breadcrumb">
-                                <li class="breadcrumb-item"><a href="<?= BASE_URL ?>"><i class="fa fa-home"></i></a></li>
-                                <li class="breadcrumb-item" aria-current="page">Giỏ hàng</li>
-                            </ul>
-                        </nav>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="cart-main-wrapper section-padding">
-        <div class="container">
-            <h1 class="" style="margin-bottom: 30px;">Giỏ Hàng</h1>
-            <?php if (isset($_SESSION['cart_notice'])): ?>
-                <div class="alert alert-warning">
-                    <?= $_SESSION['cart_notice'] ?>
-                    <?php unset($_SESSION['cart_notice']); ?>
-                </div>
-            <?php endif; ?>
-            <div class="section-bg-color">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="cart-table table-responsive">
-                            <form action="<?= BASE_URL ?>?act=thanh-toan" method="post">
-                                <table class="table table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th class="pro-select">Chọn</th>
-                                            <th class="pro-thumbnail">Ảnh sản phẩm</th>
-                                            <th class="pro-title">Tên sản phẩm</th>
-                                            <th class="pro-price">Giá tiền</th>
-                                            <th class="pro-quantity">Số lượng</th>
-                                            <th class="pro-subtotal">Tổng tiền</th>
-                                            <th class="pro-remove">Thao tác</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php                                             
-                                            $tongGioHang = 0;
-                                            foreach($chiTietGioHang as $key=>$sanPham): 
-                                        ?>
-                                        <tr>
-                                            <td class="pro-select">
-                                                <input type="checkbox" name="selected_products[]" value="<?= $sanPham['id'] ?>">
-                                            </td>
-                                            <td class="pro-thumbnail"><a href="#"><img class="img-fluid"
-                                                    src="<?= BASE_URL . $sanPham['hinh_anh'] ?>" alt="Product" /></a>
-                                            </td>
-                                            <td class="pro-title"><a href="#"><?= $sanPham['ten_san_pham'] ?></a></td>
-                                            <td class="pro-price">
-                                                <span>
-                                                    <?php if ($sanPham['gia_khuyen_mai'] && $sanPham['gia_khuyen_mai'] != $sanPham['gia_san_pham']) { ?>
-                                                    <?= formatCurrency($sanPham['gia_khuyen_mai']) ?>
-                                                    <?php } else { ?>
-                                                    <?= formatCurrency($sanPham['gia_san_pham']) ?>
-                                                    <?php } ?>
-                                                </span>
-                                            </td>
-                                            <td class="pro-quantity">
-                                                <div class="">
-                                                    <span><?= $sanPham['so_luong'] ?></span>
-                                                </div>
-                                            </td>
-                                            <td class="pro-subtotal">
-                                                <span>
-                                                    <?php
-                                                        $tong_tien = 0;
-                                                        if ($sanPham['gia_khuyen_mai'] && $sanPham['gia_khuyen_mai'] != $sanPham['gia_san_pham']) {
-                                                            $tong_tien = $sanPham['gia_khuyen_mai'] * $sanPham['so_luong'];
-                                                        } else {
-                                                            $tong_tien = $sanPham['gia_san_pham'] * $sanPham['so_luong'];
-                                                        }
-                                                        $tongGioHang += $tong_tien; 
-                                                        echo formatCurrency($tong_tien);
-                                                    ?>
-                                                </span>
-                                            </td>
-                                            <td class="pro-remove">
-                                                <a href="<?= BASE_URL . '?act=xoa-gio-hang&id=' . $sanPham['id'] ?>">
-                                                    <i class="fa fa-trash-o"></i>
-                                                </a>
-                                            </td>
-                                        </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="row">
-                                <div class="col-lg-5 ml-auto">
-                                    <div class="cart-calculator-wrapper">
-                                        <div class="cart-calculate-items">
-                                            <h6>Tổng hóa đơn</h6>
-                                            <div class="table-responsive">
-                                                <table class="table">
-                                                    <tr class="total">
-                                                        <td>Tổng tiền giỏ hàng</td>
-                                                        <td class="total-amount"><?= formatCurrency($tongGioHang) ?></td>
-                                                    </tr>
-                                                </table>
-                                            </div>
-                                        </div>
-                                        <div class="d-flex justify-content-between">
-                                            <button type="submit" class="btn btn-sqr" style="width: 48%;">Thanh toán</button>
-                                            <a href="<?= BASE_URL ?>" class="btn btn-sqr" style="width: 48%;">Tiếp tục mua sắm</a>
-                                        </div>
-                                        <div class="mt-3">
-                                            <a href="javascript:history.back()" class="btn btn-sqr w-100" style="background: #6c757d; color: white;">
-                                                <i class="fa fa-arrow-left"></i> Quay lại
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-</main>
-
-<?php 
-    require_once 'layout/footer.php'; 
+}
 ?>
